@@ -10217,6 +10217,7 @@ html.lenis body {
 .nt-modo > span{margin-right:.4em;font-size:.9em}
 .nt .nt-dica{flex-basis:100%;margin:-.35em 0 0;text-align:right;text-wrap:balance;font-size:.85em;color:var(--blue);filter:brightness(1.35)}
 .nt-dica button{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.nt-fd_obs:empty{display:none}
 .nt-fd_obs{grid-column:1 / -1;margin:-.5em 0 0;font-size:.8em;color:var(--blue);filter:brightness(1.35)}
 .nt-fd .nt-fd_left{grid-row:span 2;align-self:center}
 .nt-fal_list.horas .nt-fd_left{grid-row:span 3}
@@ -10300,7 +10301,7 @@ html.lenis body {
 /* Fim da página: aviso curto, termos que abrem e o @ pequenininho */
 .nt-end{padding:6em 0 3em;text-align:center}
 .nt .nt-end p{margin:0;font-size:.8em;letter-spacing:-.01em;color:var(--faint)}
-.nt .nt-end .nt-aviso{max-width:30em;margin:0 auto 1.25em;font-size:.85em;line-height:1.4;color:var(--dim);text-wrap:balance}
+.nt .nt-end .nt-aviso{max-width:30em;margin:0 auto;padding-bottom:1.25em;font-size:.85em;line-height:1.4;color:var(--dim);text-wrap:balance}
 .nt-termos{max-width:34em;margin:0 auto 2.5em;text-align:left}
 .nt-termos summary{display:flex;justify-content:center;align-items:center;gap:.4em;width:max-content;margin:0 auto;padding:.5em .9em;border:1px solid var(--gray);border-radius:.1875em;font:400 .85em var(--lbl);color:#fff;cursor:pointer;list-style:none}
 .nt-termos summary::-webkit-details-marker{display:none}
@@ -10495,7 +10496,7 @@ html.lenis body {
           <button type="button" class="nt-sem" data-modo="horas" aria-pressed="false">Horas</button>
           <button type="button" class="nt-sem" data-modo="dias" aria-pressed="false">Dias</button>
         </div>
-        <p class="nt-dica lbl" id="dica">Alguns professores contam as faltas de um jeito diferente. Se for o seu caso, adapte por <button type="button" data-ir="aulas">Aulas</button> ou <button type="button" data-ir="horas">Horas</button>, ou use o <button type="button" data-abrir="ajuste">Painel de ajuste</button>. Para maior precisão, recomendamos contar por Horas.</p>
+        <p class="nt-dica lbl" id="dica">Professor conta diferente? Use <button type="button" data-ir="horas">Horas</button> (o mais preciso) ou o <button type="button" data-abrir="ajuste">Painel de ajuste</button>.<span id="dica-modo"></span></p>
       </div>
       <section class="nt-av nt-fal" aria-labelledby="h-sem">
         <div class="nt-av_head">
@@ -10520,7 +10521,7 @@ html.lenis body {
   </section>
 
   <footer class="nt-end"><div class="padding-global">
-    <p class="nt-aviso">Ferramenta independente, sem vínculo com nenhuma faculdade. Os resultados são estimativas: confira sempre no portal oficial do seu curso.</p>
+    <p class="nt-aviso">Ferramenta independente, sem vínculo com faculdades. Os resultados são estimativas.</p>
     <details class="nt-termos nt-app" id="app">
       <summary>Usar como app</summary>
       <div class="nt-termos_box">
@@ -10918,10 +10919,11 @@ html.lenis body {
   });
   // Dias / Aulas
   const modos = [...document.querySelectorAll('[data-modo]')];
+  // dica curta do modo aberto (uma vez, embaixo dos botões, em vez de repetir em cada matéria)
   const OBS = {
-    dias: '1 dia = 4 aulas (o máximo que um dia lança). Faltou só uma aula curta? Use Aulas ou Horas.',
-    aulas: 'Considere 1 aula a cada 50 minutos. Cada aula = 1 falta.',
-    horas: 'Digite as horas que faltou (ex.: 1h40). Cada 50 min = 1 aula, arredondado para cima.'
+    dias: ' Aqui, 1 dia = 4 faltas.',
+    aulas: '',
+    horas: ' Digite assim: 1h40.'
   };
   modos.forEach(b => b.addEventListener('click', () => { st.modo = b.dataset.modo; salvar(); montar(); }));
   document.querySelectorAll('[data-ir]').forEach(a => a.addEventListener('click', () => modos.find(b => b.dataset.modo === a.dataset.ir).click()));
@@ -10930,7 +10932,7 @@ html.lenis body {
     const lim = limite(ch);
     return `<div class="nt-fd" data-k="${k}" data-lim="${lim}" data-ch="${ch}">
       <p class="nt-fd_name"><span class="cube-14"></span><span>${nome}</span><span class="lbl">${ch} h</span></p>
-      <p class="nt-fd_meta lbl">~${fmt(ch / SEMANAS, 1)} aulas por semana · 1 aula = ${fmt(100 / ch)}% · limite ${lim} aulas${st.apd[k] ? ` · <span class="nt-aj_tag">1 dia = ${plural(st.apd[k], 'falta', 'faltas')} (ajustado)</span>` : ''}</p>
+      <p class="nt-fd_meta lbl">~${fmt(ch / SEMANAS, 1)} aulas/semana · 1 falta = ${fmt(100 / ch)}% · limite ${lim}${st.apd[k] ? ` · <span class="nt-aj_tag">1 dia = ${plural(st.apd[k], 'falta', 'faltas')}</span>` : ''}</p>
       <p class="nt-fd_obs lbl"></p>
       <div class="nt-stepper nt-main">
         <button class="nt-step" type="button" data-d="-1" aria-label="Menos faltas em ${nome}">${MENOS}</button>
@@ -10958,7 +10960,7 @@ html.lenis body {
     const lim = +c.dataset.lim, apd = apdDe(c), f = aulasDe(c), modo = st.modo;
     const inp = c.querySelector('.nt-q');
     c.querySelector('.nt-fd_obs').textContent = modo === 'dias' && apd !== POR_DIA
-      ? 'Ajustado no Painel de ajuste: nesta matéria 1 dia faltado = ' + plural(apd, 'falta', 'faltas') + '.' : OBS[modo];
+      ? 'Ajustado: aqui 1 dia = ' + plural(apd, 'falta', 'faltas') + '.' : '';
     const z = c.querySelector('.nt-fd_zero'); if (!z.dataset.antes) z.hidden = !f;
     c.querySelector('.nt-of').textContent = '/' + (modo === 'dias' ? fmt(Math.floor(lim / apd), 0) : modo === 'horas' ? horas(lim * AULA) : lim);
     inp.setAttribute('aria-label', 'Faltas em ' + c.querySelector('.nt-fd_name span:nth-child(2)').textContent + ', em ' + modo);
@@ -10983,10 +10985,10 @@ html.lenis body {
       M.textContent = de50(resta);
     } else if (modo === 'horas') {
       B.textContent = horas(resta * AULA); S.textContent = 'ainda';
-      M.textContent = de50(resta) + '\n' + ouDias(resta);
+      M.textContent = plural(resta, 'aula', 'aulas') + ' · ' + ouDias(resta);
     } else {
       B.textContent = resta; S.textContent = resta === 1 ? 'aula ainda' : 'aulas ainda';
-      M.textContent = 'de 50 min\n' + ouDias(resta);
+      M.textContent = 'de 50 min · ' + ouDias(resta);
     }
     bar.className = nivel; bar.style.setProperty('--v', Math.min(100, lim ? f / lim * 100 : 100) + '%');
     const ch = +c.dataset.ch, pf = ch ? f / ch * 100 : 0, pct = c.querySelector('.nt-fd_pct');
@@ -11005,6 +11007,7 @@ html.lenis body {
     const sem = st.sem, lista = GRADE[sem], ch = lista.reduce((a, d) => a + d[1], 0);
     sems.querySelectorAll('.nt-sem').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sem === sem));
     modos.forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === st.modo));
+    $('dica-modo').textContent = OBS[st.modo];
     $('fal-list').classList.toggle('horas', st.modo === 'horas');
     $('h-sem').firstChild.textContent = sem + 'º';
     const internato = sem >= 9;
